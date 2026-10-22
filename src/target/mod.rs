@@ -310,14 +310,22 @@ pub enum TargetError<E> {
     /// `TargetError::NonFatal(e.raw_os_err().unwrap_or(121))`. Error code `121`
     /// corresponds to `EREMOTEIO`.
     ///
-    /// In the future, `gdbstub` may add support for the "QEnableErrorStrings"
-    /// LLDB protocol extension, which would allow sending additional error
-    /// context (in the form of an ASCII string) when an I/O error occurs. If
-    /// this is something you're interested in, consider opening a PR!
+    /// The error's description is sent to the client as error text.
     #[cfg(feature = "std")]
     Io(std::io::Error),
     /// An operation-specific non-fatal error code.
     Errno(u8),
+    /// A non-fatal error with an errno-style error code and a human-readable
+    /// message, reported to the GDB client via the `E.errtext` response.
+    ///
+    /// Only available when the `alloc` feature is enabled.
+    #[cfg(feature = "alloc")]
+    NonFatalEx {
+        /// Human-readable error message.
+        msg: alloc::string::String,
+        /// Errno-style error code.
+        errno: u8,
+    },
     /// A target-specific fatal error.
     ///
     /// **WARNING:** Returning this error will immediately terminate the GDB

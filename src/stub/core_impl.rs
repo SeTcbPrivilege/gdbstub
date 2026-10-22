@@ -66,18 +66,23 @@ pub(crate) mod target_result_ext {
 
     impl<V, T, C> TargetResultExt<V, T, C> for Result<V, TargetError<T>> {
         fn handle_error(self) -> Result<V, InternalError<T, C>> {
-            let code = match self {
+            let (code, msg) = match self {
                 Ok(v) => return Ok(v),
                 Err(TargetError::Fatal(e)) => return Err(InternalError::TargetError(e)),
                 // Recoverable errors:
                 // Error code 121 corresponds to `EREMOTEIO` lol
-                Err(TargetError::NonFatal) => 121,
-                Err(TargetError::Errno(code)) => code,
+                Err(TargetError::NonFatal) => (121, None),
+                Err(TargetError::Errno(code)) => (code, None),
+                #[cfg(feature = "alloc")]
+                Err(TargetError::NonFatalEx { msg, errno }) => (errno, Some(msg)),
                 #[cfg(feature = "std")]
-                Err(TargetError::Io(e)) => e.raw_os_error().unwrap_or(121) as u8,
+                Err(TargetError::Io(e)) => (
+                    e.raw_os_error().unwrap_or(121) as u8,
+                    Some(alloc::string::ToString::to_string(&e)),
+                ),
             };
 
-            Err(InternalError::NonFatalError(code))
+            Err(InternalError::NonFatalError(code, msg))
         }
     }
 }
@@ -168,9 +173,21 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
                     Ok(HandlerStatus::Disconnect(reason)) => Some(reason),
                     // HACK: handling this "dummy" error is required as part of the
                     // `TargetResultExt::handle_error()` machinery.
-                    Err(InternalError::NonFatalError(code)) => {
-                        res.write_str("E")?;
-                        res.write_num(code)?;
+                    Err(InternalError::NonFatalError(code, msg)) => {
+                        match msg {
+                            // `E.errtext` response
+                            #[cfg(feature = "alloc")]
+                            Some(msg) => {
+                                res.write_str("E.")?;
+                                res.write_str(&alloc::format!("Error {}: {}", code, msg))?;
+                            }
+                            #[cfg(not(feature = "alloc"))]
+                            Some(never) => match never {},
+                            None => {
+                                res.write_str("E")?;
+                                res.write_num(code)?;
+                            }
+                        }
                         None
                     }
                     Err(e) => return Err(e),

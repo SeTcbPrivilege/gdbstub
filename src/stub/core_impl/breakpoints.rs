@@ -72,7 +72,7 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
 
         match supported.handle_error()? {
             true => Ok(HandlerStatus::NeedsOk),
-            false => Err(Error::NonFatalError(22)),
+            false => Err(Error::NonFatalError(22, None)),
         }
     }
 

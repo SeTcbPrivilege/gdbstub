@@ -52,8 +52,15 @@ pub(crate) enum InternalError<T, C> {
     // `TargetResultExt::handle_error()` machinery, and will never be
     // propagated up to the end user.
     #[doc(hidden)]
-    NonFatalError(u8),
+    NonFatalError(u8, Option<ErrorText>),
 }
+
+/// Human-readable error text sent via the `E.errtext` response.
+#[cfg(feature = "alloc")]
+pub(crate) type ErrorText = alloc::string::String;
+/// Without `alloc`, error text is unsupported (and therefore never present).
+#[cfg(not(feature = "alloc"))]
+pub(crate) type ErrorText = core::convert::Infallible;
 
 impl<T, C> InternalError<T, C> {
     pub fn conn_read(e: C) -> Self {
@@ -152,7 +159,7 @@ where
             MissingMultiThreadSchedulerLocking => write!(f, "GDB requested Scheduler Locking, but the Target does not implement the `MultiThreadSchedulerLocking` IDET"),
             MissingToRawId => write!(f, "A RegId was used with an API that requires raw register IDs to be available (e.g. `report_stop_with_regs`) but returned `None` from `to_raw_id()`"),
 
-            NonFatalError(_) => write!(f, "Internal non-fatal error. You should never see this! Please file an issue if you do!"),
+            NonFatalError(..) => write!(f, "Internal non-fatal error. You should never see this! Please file an issue if you do!"),
         }
     }
 }

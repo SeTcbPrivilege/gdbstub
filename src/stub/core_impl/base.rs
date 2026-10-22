@@ -367,7 +367,7 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
                         IdKind::Any => match self.get_sane_any_tid(target)? {
                             Some(tid) => self.current_mem_tid = tid,
                             None => {
-                                return Err(Error::NonFatalError(1));
+                                return Err(Error::NonFatalError(1, None));
                             }
                         },
                         // "All" threads doesn't make sense for memory accesses
@@ -379,7 +379,7 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
                         IdKind::Any => match self.get_sane_any_tid(target)? {
                             Some(tid) => self.current_resume_tid = SpecificIdKind::WithId(tid),
                             None => {
-                                return Err(Error::NonFatalError(1));
+                                return Err(Error::NonFatalError(1, None));
                             }
                         },
                         IdKind::All => self.current_resume_tid = SpecificIdKind::All,
@@ -451,7 +451,7 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
                     HandlerStatus::NeedsOk
                 } else {
                     // any error code will do
-                    return Err(Error::NonFatalError(1));
+                    return Err(Error::NonFatalError(1, None));
                 }
             }
         };
