@@ -171,7 +171,7 @@
 //!     fn resume(
 //!         &mut self,
 //!         signal: Option<Signal>,
-//!     ) -> Result<(), Self::Error> { todo!() }
+//!     ) -> TargetResult<(), Self> { todo!() }
 //!
 //!     // ...and if the target supports resumption, it'll likely want to support
 //!     // single-step resume as well
@@ -188,7 +188,7 @@
 //!     fn step(
 //!         &mut self,
 //!         signal: Option<Signal>,
-//!     ) -> Result<(), Self::Error> { todo!() }
+//!     ) -> TargetResult<(), Self> { todo!() }
 //! }
 //!
 //! impl Breakpoints for MyTarget {

@@ -122,7 +122,7 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
                     _ => None,
                 };
 
-                ops.resume(signal).map_err(Error::TargetError)?;
+                ops.resume(signal).handle_error()?;
                 Ok(())
             }
             VContKind::Step | VContKind::StepWithSig(_) if ops.support_single_step().is_some() => {
@@ -133,7 +133,7 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
                     _ => None,
                 };
 
-                ops.step(signal).map_err(Error::TargetError)?;
+                ops.step(signal).handle_error()?;
                 Ok(())
             }
             VContKind::RangeStep(start, end) if ops.support_range_step().is_some() => {
@@ -142,8 +142,7 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
                 let start = start.decode().map_err(|_| Error::TargetMismatch)?;
                 let end = end.decode().map_err(|_| Error::TargetMismatch)?;
 
-                ops.resume_range_step(start, end)
-                    .map_err(Error::TargetError)?;
+                ops.resume_range_step(start, end).handle_error()?;
                 Ok(())
             }
             // TODO: update this case when non-stop mode is implemented

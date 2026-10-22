@@ -272,7 +272,7 @@ impl SingleThreadBase for Emu {
 }
 
 impl SingleThreadResume for Emu {
-    fn resume(&mut self, signal: Option<Signal>) -> Result<(), Self::Error> {
+    fn resume(&mut self, signal: Option<Signal>) -> TargetResult<(), Self> {
         // Upon returning from the `resume` method, the target being debugged should be
         // configured to run according to whatever resume actions the GDB client has
         // specified (as specified by `set_resume_action`, `resume_range_step`,
@@ -287,7 +287,7 @@ impl SingleThreadResume for Emu {
         // target's process state via platform specific debugging syscalls).
 
         if signal.is_some() {
-            return Err("no support for continuing with signal");
+            return Err(TargetError::Fatal("no support for continuing with signal"));
         }
 
         self.exec_mode = ExecMode::Continue;
@@ -325,9 +325,9 @@ impl SingleThreadResume for Emu {
 }
 
 impl target::ext::base::singlethread::SingleThreadSingleStep for Emu {
-    fn step(&mut self, signal: Option<Signal>) -> Result<(), Self::Error> {
+    fn step(&mut self, signal: Option<Signal>) -> TargetResult<(), Self> {
         if signal.is_some() {
-            return Err("no support for stepping with signal");
+            return Err(TargetError::Fatal("no support for stepping with signal"));
         }
 
         self.exec_mode = ExecMode::Step;
@@ -424,7 +424,7 @@ impl target::ext::base::reverse_exec::ReverseStep<()> for Emu {
 }
 
 impl target::ext::base::singlethread::SingleThreadRangeStepping for Emu {
-    fn resume_range_step(&mut self, start: u32, end: u32) -> Result<(), Self::Error> {
+    fn resume_range_step(&mut self, start: u32, end: u32) -> TargetResult<(), Self> {
         self.exec_mode = ExecMode::RangeStep(start, end);
         Ok(())
     }

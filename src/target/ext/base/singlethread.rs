@@ -92,7 +92,7 @@ pub trait SingleThreadResume: Target {
     ///
     /// Omitting PC adjustment may result in unexpected execution flow and/or
     /// breakpoints not appearing to work correctly.
-    fn resume(&mut self, signal: Option<Signal>) -> Result<(), Self::Error>;
+    fn resume(&mut self, signal: Option<Signal>) -> TargetResult<(), Self>;
 
     /// Support for optimized [single stepping].
     ///
@@ -144,7 +144,7 @@ pub trait SingleThreadSingleStep: Target + SingleThreadResume {
     /// target.
     ///
     /// [Single step]: https://sourceware.org/gdb/current/onlinedocs/gdb/Continuing-and-Stepping.html#index-stepi
-    fn step(&mut self, signal: Option<Signal>) -> Result<(), Self::Error>;
+    fn step(&mut self, signal: Option<Signal>) -> TargetResult<(), Self>;
 }
 
 define_ext!(SingleThreadSingleStepOps, SingleThreadSingleStep);
@@ -172,7 +172,7 @@ pub trait SingleThreadRangeStepping: Target + SingleThreadResume {
         &mut self,
         start: <Self::Arch as Arch>::Usize,
         end: <Self::Arch as Arch>::Usize,
-    ) -> Result<(), Self::Error>;
+    ) -> TargetResult<(), Self>;
 }
 
 define_ext!(SingleThreadRangeSteppingOps, SingleThreadRangeStepping);
