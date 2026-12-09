@@ -252,6 +252,7 @@ commands! {
         "qSupported" => _qSupported::qSupported<'a>,
         "T" => _t_upcase::T,
         "vKill" => _vKill::vKill,
+        "vMustReplyEmpty" => _vMustReplyEmpty::vMustReplyEmpty,
     }
 
     target_xml use 'a {
