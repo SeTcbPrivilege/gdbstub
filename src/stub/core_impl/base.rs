@@ -331,8 +331,13 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
             Base::k(_) | Base::vKill(_) => {
                 match target.support_extended_mode() {
                     // When not running in extended mode, stop the `GdbStub` and disconnect.
-                    None => HandlerStatus::Disconnect(DisconnectReason::Kill),
-
+                    None => { 
+                        // Contrary to the `k` kill command, `vKill` expects an OK response
+                        if matches!(command, Base::vKill(_)) {
+                            res.write_str("OK")?;
+                        }
+                        HandlerStatus::Disconnect(DisconnectReason::Kill)
+                    },
                     // When running in extended mode, a kill command does not necessarily result in
                     // a disconnect...
                     Some(ops) => {
