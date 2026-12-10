@@ -49,6 +49,10 @@ impl<'a, C: Connection + 'a> ResponseWriter<'a, C> {
         }
     }
 
+    pub(crate) fn started(&self) -> bool {
+        self.started
+    }
+
     /// Consumes self, writing out the final '#' and checksum
     pub fn flush(mut self) -> Result<(), Error<C::Error>> {
         // don't include the '#' in checksum calculation

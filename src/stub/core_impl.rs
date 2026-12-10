@@ -120,7 +120,7 @@ pub enum HandlerStatus {
     Handled,
     NeedsOk,
     DeferredStopReason,
-    Disconnect(DisconnectReason),
+    Disconnect{ reason: DisconnectReason, skip_response: bool } ,
 }
 
 impl<T: Target, C: Connection> GdbStubImpl<T, C> {
@@ -163,14 +163,14 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
                 }
 
                 let mut res = ResponseWriter::new(conn, target.use_rle());
-                let disconnect_reason = match self.handle_command(&mut res, target, command) {
+                let disconnect = match self.handle_command(&mut res, target, command) {
                     Ok(HandlerStatus::Handled) => None,
                     Ok(HandlerStatus::NeedsOk) => {
                         res.write_str("OK")?;
                         None
                     }
                     Ok(HandlerStatus::DeferredStopReason) => return Ok(State::DeferredStopReason),
-                    Ok(HandlerStatus::Disconnect(reason)) => Some(reason),
+                    Ok(HandlerStatus::Disconnect{reason, skip_response}) => Some((reason, skip_response)),
                     // HACK: handling this "dummy" error is required as part of the
                     // `TargetResultExt::handle_error()` machinery.
                     Err(InternalError::NonFatalError(code, msg)) => {
@@ -193,17 +193,23 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
                     Err(e) => return Err(e),
                 };
 
-                // every response needs to be flushed, _except_ for the response to a kill
-                // packet, but ONLY when extended mode is NOT implemented.
-                let is_kill = matches!(disconnect_reason, Some(DisconnectReason::Kill));
-                if !(target.support_extended_mode().is_none() && is_kill) {
+                
+                if !disconnect.map(|(_,skip_response)|skip_response).unwrap_or(false) {
                     res.flush()?;
+                } else {
+                    if res.started() { warn!("Command handler wrote response data but requested not to flush it. This is a command error."); }
                 }
 
-                let state = match disconnect_reason {
-                    Some(reason) => State::Disconnect(reason),
-                    None => State::Pump,
+                let state = if let Some((disconnect_reason, _)) = disconnect {
+                    // For some disconnecting actions the client expects a response,
+                    // e.g. for vKill, GNU gdb will treat the `kill` GDB command as failed if it is not returned
+                    // For others, (e.g. `k` kill in non-extended mode), the client doesn't expect a response,
+                    // and may already have closed the socket.
+                    State::Disconnect(disconnect_reason)
+                } else {
+                    State::Pump
                 };
+
 
                 Ok(state)
             }

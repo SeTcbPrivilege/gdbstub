@@ -334,9 +334,13 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
                     None => {
                         // Contrary to the `k` kill command, `vKill` expects an OK response
                         if matches!(command, Base::vKill(_)) {
+                            log::info!("vKill in non-extended mode, replying");
                             res.write_str("OK")?;
+                            HandlerStatus::Disconnect{ reason: DisconnectReason::Kill, skip_response: false }
+                        } else {
+                            HandlerStatus::Disconnect{ reason: DisconnectReason::Kill, skip_response: true }
                         }
-                        HandlerStatus::Disconnect(DisconnectReason::Kill)
+                        
                     }
                     // When running in extended mode, a kill command does not necessarily result in
                     // a disconnect...
@@ -350,7 +354,7 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
                         if should_terminate.into_bool() {
                             // manually write OK, since we need to return a DisconnectReason
                             res.write_str("OK")?;
-                            HandlerStatus::Disconnect(DisconnectReason::Kill)
+                            HandlerStatus::Disconnect { reason:  DisconnectReason::Kill, skip_response: false }
                         } else {
                             HandlerStatus::NeedsOk
                         }
@@ -361,7 +365,7 @@ impl<T: Target, C: Connection> GdbStubImpl<T, C> {
                 // TODO: plumb-through Pid when exposing full multiprocess + extended mode
                 let _pid = cmd.pid;
                 res.write_str("OK")?; // manually write OK, since we need to return a DisconnectReason
-                HandlerStatus::Disconnect(DisconnectReason::Disconnect)
+                HandlerStatus::Disconnect { reason: DisconnectReason::Disconnect, skip_response: false }
             }
 
             // ------------------- Multi-threading Support ------------------ //
